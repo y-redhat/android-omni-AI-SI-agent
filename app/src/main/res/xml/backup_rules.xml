@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="file" path="agent.log" />
+    <exclude domain="file" path="agent.log.1" />
+    <exclude domain="database" path="line_alpha_drafts.db" />
+    <exclude domain="database" path="line_alpha.db" />
+    <exclude domain="sharedpref" path="secure_agent_prefs.xml" />
+</full-backup-content>

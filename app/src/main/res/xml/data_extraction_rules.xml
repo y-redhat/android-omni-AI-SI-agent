@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="line_notif_archive.db" />
+        <exclude domain="file" path="line_notif_archive.db-shm" />
+        <exclude domain="file" path="line_notif_archive.db-wal" />
+        <exclude domain="file" path="memos" />
+        <exclude domain="file" path="diary" />
+        <exclude domain="file" path="coding_workspace" />
+        <exclude domain="sharedpref" path="beam_prefs" />
+        <exclude domain="file" path="agent.log" />
+        <exclude domain="file" path="agent.log.1" />
+        <exclude domain="database" path="line_alpha_drafts.db" />
+        <exclude domain="database" path="line_alpha.db" />
+        <exclude domain="sharedpref" path="secure_agent_prefs.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="line_notif_archive.db" />
+        <exclude domain="file" path="memos" />
+        <exclude domain="file" path="diary" />
+        <exclude domain="file" path="coding_workspace" />
+        <exclude domain="sharedpref" path="beam_prefs" />
+        <exclude domain="file" path="agent.log" />
+        <exclude domain="file" path="agent.log.1" />
+        <exclude domain="database" path="line_alpha_drafts.db" />
+        <exclude domain="database" path="line_alpha.db" />
+        <exclude domain="sharedpref" path="secure_agent_prefs.xml" />
+    </device-transfer>
+</data-extraction-rules>
