@@ -10,12 +10,9 @@ build/
 **/.externalNativeBuild/
 /captures
 
-*.apk
 *.log
 /build_out*.txt
 *.bak
-/releases/
-/versions/
 /_aar/
 /_aar2/
 
@@ -26,3 +23,7 @@ build/
 /_der.txt
 /ai.txt
 /groqChat_new.txt
+
+# 一時ビルド出力のAPKは除外するが、releases/ 内の分割された最終成果物は含める
+*.apk
+!releases/*
