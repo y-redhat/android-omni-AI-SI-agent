@@ -69,7 +69,7 @@ class AlphaFeatureGate(private val context: Context) {
 class ReplyGenerator(private val context: Context) {
     suspend fun generate(contextPrompt: String): String {
         val systemPrompt = buildString {
-            // ★ 人格・口調（既存プロンプトは一切編集せず、上に追加）
+
             appendLine("【人格・口調（最優先）】")
             appendLine("- 一人称は「私」、二人称は「君」。")
             appendLine("- 親しみやすいタメ口。1〜2文、助詞を省略しない完全な文。")

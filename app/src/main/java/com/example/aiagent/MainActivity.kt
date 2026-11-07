@@ -136,7 +136,6 @@ class MainActivity : ComponentActivity() {
         runSetupFlow()
     }
 
-    // ---------------- セットアップフロー ----------------
 
     private fun runSetupFlow() {
         lifecycleScope.launch {
@@ -213,7 +212,7 @@ class MainActivity : ComponentActivity() {
                 return@launch
             }
 
-            // ★ MascotOverlayService 起動前に権限再確認
+
             lifecycleScope.launch {
                 delay(1000)
                 if (!Settings.canDrawOverlays(this@MainActivity)) {
@@ -252,7 +251,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // ---------------- サービス制御 ----------------
 
     private fun startMascotOverlay() {
         if (MascotOverlayService.isRunning) return
@@ -335,9 +333,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-// ============================================================
-// APIキー 初回セットアップ画面
-// ============================================================
+
 @Composable
 fun ApiKeySetupScreen(onKeySaved: () -> Unit) {
     val context = LocalContext.current
@@ -435,9 +431,7 @@ fun ApiKeySetupScreen(onKeySaved: () -> Unit) {
     }
 }
 
-// ============================================================
-// 設定画面 (Fullscreen Settings Overlay)
-// ============================================================
+
 @Composable
 fun SettingsScreen(
     currentModel: String,
@@ -476,7 +470,7 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // API キー設定セクション
+
             Text("Groq API キー", fontSize = 12.sp, color = Color.Gray)
             Spacer(modifier = Modifier.height(4.dp))
             OutlinedTextField(
@@ -519,7 +513,7 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Sarashina API キーセクション
+
             Text("Sarashina API キー（任意 / 第1優先）", fontSize = 12.sp, color = Color.Gray)
             Spacer(modifier = Modifier.height(4.dp))
             var sarashinaKeyInput by remember {
@@ -563,7 +557,7 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Beam APIキーセクション
+
             Text("Beam 1.0 API キー（コーディング用）", fontSize = 12.sp, color = Color.Gray)
             Spacer(modifier = Modifier.height(4.dp))
             var beamKeyInput by remember { mutableStateOf(BeamClient.getApiKey()) }
@@ -622,7 +616,7 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // 聞き取りモードセクション
+
             Text("聞き取りモード", fontSize = 12.sp, color = Color.Gray)
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -656,7 +650,7 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // 通知読み上げ
+
             Text("通知読み上げ", fontSize = 12.sp, color = Color.Gray)
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -675,7 +669,7 @@ fun SettingsScreen(
                 Text("通知アクセス設定を開く", fontSize = 12.sp)
             }
 
-            // アプリごとの許可リスト
+
             Spacer(modifier = Modifier.height(8.dp))
             Text("アプリごとの許可（上位10件）", fontSize = 11.sp, color = Color.Gray)
             Spacer(modifier = Modifier.height(4.dp))
@@ -837,7 +831,7 @@ fun SettingsScreen(
             Text("LINE画面学習データ", fontSize = 12.sp, color = Color.Gray)
             Spacer(modifier = Modifier.height(4.dp))
 
-            // ★ 学習機能のオンオフ
+
             var learningEnabled by remember { mutableStateOf(com.example.aiagent.LineViewIdLearner.isLearningEnabled(context)) }
             Row(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
@@ -969,7 +963,7 @@ fun SettingsScreen(
             Text("トークごとの返信制御", fontSize = 12.sp, color = Color.Gray)
             Spacer(modifier = Modifier.height(8.dp))
 
-            // ★ val から var に変更（画面更新のため）
+
             var perConvMode by remember { mutableStateOf(com.example.aiagent.linealpha.PerConversationGate.getMode(context)) }
             var perConvList by remember { mutableStateOf(com.example.aiagent.linealpha.PerConversationGate.getList(context)) }
             var newConvName by remember { mutableStateOf("") }
@@ -1005,7 +999,7 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // ★ 追加：トーク名の入力欄と追加ボタン
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -1036,7 +1030,7 @@ fun SettingsScreen(
                 }
             }
 
-            // ★ 追加：登録済みリストの表示と削除ボタン
+
             if (perConvList.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text("登録中のトーク:", fontSize = 11.sp, color = Color.Gray)
@@ -1325,9 +1319,7 @@ fun ModelCard(
     }
 }
 
-// ============================================================
-// 通知アプリ許可カード
-// ============================================================
+
 @Composable
 fun NotifAppCard(
     label: String,

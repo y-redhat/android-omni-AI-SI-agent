@@ -7,11 +7,7 @@ object NativeBridge {
     @Volatile private var loadAttempted = false
     @Volatile private var loadFailed = false
 
-    /**
-     * 明示的に呼ばれたときだけロードを試みる。
-     * init{} での暗黙ロードは「触った瞬間クラッシュ」の地雷なので撤去済み。
-     * 現状どこからも参照されていないなら触らないのが安全。
-     */
+
     fun ensureLoaded(): Boolean {
         if (loadFailed) return false
         if (llmReady) return true

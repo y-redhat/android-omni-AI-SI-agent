@@ -65,7 +65,7 @@ class OverlayCameraController(
         }
         root.addView(previewView)
 
-        // シャッターボタン
+
         val shutter = Button(context).apply {
             text = "◉"
             textSize = 32f
@@ -85,7 +85,7 @@ class OverlayCameraController(
         shutter.isEnabled = false
         root.addView(shutter)
 
-        // キャンセルボタン
+
         val cancel = Button(context).apply {
             text = "✕"
             textSize = 18f

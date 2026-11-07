@@ -26,7 +26,7 @@ namespace
             return true;
         }
 
-        // ★ unlock を必ず定義する
+
         void unlock(JNIEnv *env, jobject bitmap)
         {
             if (locked)
@@ -43,7 +43,7 @@ namespace
             return (pixel[0] + pixel[1] + pixel[2]) / 3.0f;
         }
 
-        // ★ alpha値取得（0-255）
+
         uint8_t alpha(int x, int y) const
         {
             const auto *row = static_cast<const uint8_t *>(pixels) + y * info.stride;
@@ -51,7 +51,7 @@ namespace
         }
     };
 
-} // namespace
+}
 
 extern "C" JNIEXPORT jfloatArray JNICALL
 Java_com_example_aiagent_linealpha_send_NativeSendIconDetector_nativeDetect(

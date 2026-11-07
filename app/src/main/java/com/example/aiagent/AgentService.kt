@@ -94,7 +94,7 @@ class AgentService : Service(), TextToSpeech.OnInitListener {
     private val pendingAnswerLock = Any()
     @Volatile private var pendingAnswer: CompletableDeferred<String>? = null
 
-    // ★ コンテキスト管理
+
     private val conversationHistory = mutableListOf<String>()
     private val PROMPT_LIMIT = 10
     @Volatile private var promptInCycle = 0
@@ -104,7 +104,7 @@ class AgentService : Service(), TextToSpeech.OnInitListener {
     private val pendingPrompts = ArrayDeque<String>()
     private val drainingPendingPrompts = java.util.concurrent.atomic.AtomicBoolean(false)
 
-    // ★ ウェイクワード内部状態
+
     private enum class WakeState { STANDBY, ARMED }
     @Volatile private var wakeState = WakeState.STANDBY
     @Volatile private var armedUntil = 0L
@@ -125,7 +125,7 @@ class AgentService : Service(), TextToSpeech.OnInitListener {
         AppLogger.log("===== AgentService.onCreate =====")
         perfMark("logger/settings")
 
-        // ★ 未捕捉例外ハンドラ（ファイル直書き → 遅延kill でログを残す）
+
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             val full = try { throwable.stackTraceToString() } catch (_: Throwable) { "no stack" }
             if (BuildConfig.DEBUG) {
@@ -136,7 +136,7 @@ class AgentService : Service(), TextToSpeech.OnInitListener {
             }
             try { android.util.Log.e("AIAgent", "FATAL", throwable) } catch (_: Throwable) {}
 
-            // ファイルI/O完了を待つため kill を遅延
+
             try {
                 Handler(Looper.getMainLooper()).postDelayed({
                     android.os.Process.killProcess(android.os.Process.myPid())
@@ -167,7 +167,7 @@ class AgentService : Service(), TextToSpeech.OnInitListener {
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
 
-        // ★ FGS開始を防御
+
         val fgStart = System.currentTimeMillis()
         try {
             startForeground(1, notification)
@@ -179,11 +179,11 @@ class AgentService : Service(), TextToSpeech.OnInitListener {
         }
         perfMark("startForeground")
 
-        // TTS は初回 speak() 時に遅延生成
+
         AppLogger.log("[PERF] TTS initialization deferred until first utterance")
         perfMark("TTS deferred")
 
-        // registerTools は Default スレッドで非同期実行
+
         val regStart = System.currentTimeMillis()
         AppLogger.log("[PERF] registerTools scheduled")
         com.example.aiagent.agent.ToolRegistry.beginRegistration()
@@ -203,7 +203,7 @@ class AgentService : Service(), TextToSpeech.OnInitListener {
         AppLogger.log("[PERF] voiceEngine scheduled after 3000ms")
         perfMark("voiceEngine scheduled")
 
-        // PiiNerMasker は初回 checkSafety 時に遅延初期化（initIfNeeded）
+
         AppLogger.log("[PERF] PiiNer initialization deferred until safety check")
         perfMark("PiiNer deferred")
 
@@ -607,7 +607,7 @@ class AgentService : Service(), TextToSpeech.OnInitListener {
             AppLogger.log("LocalVoiceEngine作成失敗: ${e.message}")
         }
     }
-    // ---------- 階層的ルーティング ----------
+
 
     private suspend fun processPrompt(userText: String) {
         if (capturePendingAnswer(userText)) return
@@ -621,7 +621,7 @@ class AgentService : Service(), TextToSpeech.OnInitListener {
             return
         }
 
-        // ★ VLM中断コマンド
+
         if (userText.contains("止まって") || userText.contains("ストップ") || userText.contains("中断")) {
             if (currentVisionLoop != null) {
                 stopVisionLoop()
@@ -657,7 +657,7 @@ class AgentService : Service(), TextToSpeech.OnInitListener {
 
         try {
             PersonalityEngine.onUserPrompt()
-            // ★ 送信前の安全性チェック
+
             val safetyCheck = LayaRouter.checkSafety(applicationContext, userText)
             val maskResult = SafetyMasker.apply(safetyCheck, userText)
             SafetyMasker.logMaskDecision(maskResult, "#$reqId")
@@ -684,7 +684,7 @@ class AgentService : Service(), TextToSpeech.OnInitListener {
                 AppLogger.log("[#$reqId] AgentLoopV2は${reason}のため従来経路へフォールバック")
             }
 
-            // ★ Layer 0: ローカル正規表現を最優先
+
             val localJson = LocalCommandParser.tryParseJapaneseVariants(userText)
                 ?: LocalCommandParser.tryParseOpenChat(userText)
                 ?: LocalCommandParser.tryParseLineOpen(userText)
@@ -709,7 +709,7 @@ class AgentService : Service(), TextToSpeech.OnInitListener {
                     return
                 }
 
-                // ★ ローカルツールを実行して結果を待つ
+
                 val localResult = try {
                     withContext(Dispatchers.Main) {
                         executeSingleToolWithResult(obj, hasExplicitSendIntent(safeUserText))
@@ -723,7 +723,7 @@ class AgentService : Service(), TextToSpeech.OnInitListener {
                 AppLogger.log("[#$reqId] L0ローカル結果: failed=$localFailed result=${localResult.take(100)}")
 
                 if (!localFailed) {
-                    // 成功: 簡潔に読み上げて終了
+
                     speak(summarizeToolResult(toolName, localResult))
                     synchronized(historyLock) {
                         conversationHistory.add("User: $safeUserText")
@@ -734,17 +734,17 @@ class AgentService : Service(), TextToSpeech.OnInitListener {
                     return
                 }
 
-                // ★ 失敗 → AIフォールバック（このまま下の Laya 判定へ流す）
+
                 AppLogger.log("[#$reqId] L0失敗 → AIフォールバック")
             }
 
             val appListForLaya = if (AppRegistry.isReady()) "\n【起動可能アプリ一覧】\n${AppRegistry.getPromptList()}" else ""
             val screenStateWithApps = buildScreenInfo() + appListForLaya
 
-            // ★ ローカルがミスした場合のみ、Layaで判断
+
             val layaDecision = LayaRouter.decideWithFallback(
                 applicationContext, safeUserText, screenStateWithApps,
-                skipLocal = (localJson != null)   // ★ ローカル失敗時はスキップ
+                skipLocal = (localJson != null)
             )
             AppLogger.log("[#$reqId] Laya判定: action=${layaDecision.action} tool=${layaDecision.tool} conf=${layaDecision.confidence}")
 
@@ -780,7 +780,7 @@ class AgentService : Service(), TextToSpeech.OnInitListener {
                 return
             }
 
-            // ★ MULTI_PLAN
+
             if (layaDecision.action == LayaRouter.Action.MULTI_PLAN) {
                 AppLogger.log("[#$reqId] MULTI_PLAN → プランナー呼び出し")
                 speak("ちょっと段取りを考えてるね。")
@@ -838,7 +838,7 @@ class AgentService : Service(), TextToSpeech.OnInitListener {
                 checkAndWriteDiary()
                 return
             }
-            // ★ CODING
+
             if (layaDecision.action == LayaRouter.Action.CODING) {
                 AppLogger.log("[#$reqId] CODING → CodingSpaceActivity起動")
                 speak("コーディングスペースを開くね。")
@@ -864,7 +864,6 @@ class AgentService : Service(), TextToSpeech.OnInitListener {
             }
 
 
-            // ---------- Layer 1: fast local syntax ----------
             LocalCommandParser.tryParse(userText)?.let { deterministic ->
                 AppLogger.log("[#$reqId] L1 hit: $deterministic")
                 withContext(Dispatchers.Main) { executeTool(deterministic) }
@@ -877,7 +876,7 @@ class AgentService : Service(), TextToSpeech.OnInitListener {
                 return
             }
 
-            // ---------- Layer 1.5: local exact app match (no LLM, 0 tokens) ----------
+
             LocalCommandParser.tryParseOpenApp(userText)?.let { jsonStr ->
                 AppLogger.log("[#$reqId] L1.5 local app hit: $jsonStr")
                 withContext(Dispatchers.Main) { executeTool(jsonStr) }
@@ -890,7 +889,7 @@ class AgentService : Service(), TextToSpeech.OnInitListener {
                 return
             }
 
-            // ---------- Layer 1.6: memo (fully local) ----------
+
             LocalCommandParser.tryParseMemo(userText)?.let { memoJson ->
                 AppLogger.log("[#$reqId] L1.6 memo hit: $memoJson")
                 val replaced = if (memoJson.contains("__LAST__")) {
@@ -915,7 +914,7 @@ class AgentService : Service(), TextToSpeech.OnInitListener {
                 return
             }
 
-            // ---------- Layer 2: LLM ----------
+
             val historySnapshot = synchronized(historyLock) { conversationHistory.toList() }
             val historyText = if (historySnapshot.isNotEmpty()) {
                 "[これまでの会話]\n" + historySnapshot.joinToString("\n") + "\n"
@@ -1195,7 +1194,7 @@ class AgentService : Service(), TextToSpeech.OnInitListener {
                 finalResult = if (sendCompleted) "送信したよ。" else "操作を完了できませんでした。"
             }
 
-            // ★ 汎用VLM最終フォールバック
+
             val failedIndicators = listOf("完了できませんでした", "うまくいかなかった", "できなかった", "失敗")
             val isFailed = finalResult.isBlank() || failedIndicators.any { finalResult.contains(it) }
 
@@ -1657,7 +1656,7 @@ class AgentService : Service(), TextToSpeech.OnInitListener {
         AppLogger.log("openChat: トークタブtap=$talkTapped")
         delay(2000)
 
-        // --- ① 学習ルート（オンになっている場合のみ試行） ---
+
         if (LineViewIdLearner.isLearningEnabled(this)) {
             val root = service.currentRootNode()
             if (root != null) {
@@ -1694,7 +1693,7 @@ class AgentService : Service(), TextToSpeech.OnInitListener {
             AppLogger.log("openChat: 学習機能OFF → フォールバックへ")
         }
 
-        // --- ② フォールバック（全ノードからテキスト一致を探して親をタップ） ---
+
         val root2 = service.currentRootNode() ?: return "失敗: 画面取得不可"
         val allNodes = mutableListOf<AccessibilityNodeInfo>()
         fun collect(node: AccessibilityNodeInfo?) {
@@ -1872,7 +1871,7 @@ class AgentService : Service(), TextToSpeech.OnInitListener {
                 val target = json.optString("target")
                 var value = json.optString("value")
 
-                // ★ 追加: 送信テキストに顔文字とプレフィックスを付与
+
                 if (value.isNotBlank() && isLineForeground()) value = formatLineMessage(value, target)
 
                 if (inputTextWithRetry(target, value)) {
@@ -2513,7 +2512,7 @@ class AgentService : Service(), TextToSpeech.OnInitListener {
             pkg = AppRegistry.findExact(applicationContext, app) ?: AppRegistry.findFuzzy(applicationContext, app) ?: ""
         }
 
-        // ★ ローカルで見つからない場合、Groqにアプリ一覧から探させる
+
         if (pkg.isBlank() && AppRegistry.isReady()) {
             AppLogger.log("openApp: ローカル未検出「$app」→ Groq問い合わせ")
             speak("$app を探してるね...")
@@ -2532,13 +2531,13 @@ class AgentService : Service(), TextToSpeech.OnInitListener {
                     "あなたはアプリ名解決アシスタントです。JSONのみを返してください。",
                     prompt
                 )
-                // 前後のゴミを除去してJSON抽出
+
                 val jsonText = response.substringAfter("{").substringBeforeLast("}").let { "{$it}" }
                 val resolved = JSONObject(jsonText).optString("package")
                 if (resolved.isNotBlank() && isPackageInstalled(resolved)) {
                     pkg = resolved
                     AppLogger.log("openApp: Groq経由でパッケージ特定 $pkg")
-                    // 次回以降のローカル検索のためにキャッシュ的エイリアスを保存する
+
                     AppRegistry.addAlias(applicationContext, app, pkg)
                 }
             } catch (e: Throwable) {
@@ -2743,11 +2742,9 @@ class AgentService : Service(), TextToSpeech.OnInitListener {
     }
 }
 
-// ============================================================
-// ローカル構文解析（第1層）
-// ============================================================
+
 object LocalCommandParser {
-    private val chromeWords = listOf("chrome", "クローム", "googlechrome")   // 「ブラウザ」は削除
+    private val chromeWords = listOf("chrome", "クローム", "googlechrome")
     private val youtubeWords = listOf("youtube", "ユーチューブ", "ゆーちゅーぶ", "ようつべ")
     private val OPEN_VERB = Regex("(開いて|開く|起動|立ち上げ|ひらいて)")
     private val YT_NOUN = Regex("動画|ムービー|MV|チャンネル")
@@ -2764,7 +2761,7 @@ object LocalCommandParser {
         Regex("^(.+?)アプリ(?:を)?(?:開いて|起動)")
     )
 
-    // ============ メモ ============
+
     private val MEMO_SAVE = listOf("メモして", "メモしておいて", "覚えておいて", "記録して")
     private val MEMO_READ = listOf("メモ見て", "メモを読んで", "メモ教えて", "メモ読み上げて", "メモは？")
     private val MEMO_DELETE = listOf("メモ消して", "メモ削除")
@@ -2875,7 +2872,7 @@ object LocalCommandParser {
 
     fun tryParse(rawText: String): String? {
         val norm = rawText.replace(Regex("[\\s　]+"), " ").trim()
-        if (norm.length > 40) return null                                   // 長文は複合指示/雑談 → LLM
+        if (norm.length > 40) return null
         if (Regex("[?？]$|って(何|なに|どう)|かな$|だよね|思う|どう").containsMatchIn(norm)) return null
 
         val lower = norm.lowercase()
@@ -2902,7 +2899,7 @@ object LocalCommandParser {
                 JSONObject().put("tool", "open_app").put("app", "youtube").toString()
             wantsChrome && wantsOpen ->
                 JSONObject().put("tool", "open_app").put("app", "chrome").toString()
-            else -> null            // ★ 曖昧 → LLM に委譲（以前は無条件で YouTube を開いていた）
+            else -> null
         }
     }
 
@@ -2911,7 +2908,7 @@ object LocalCommandParser {
         var q = norm
         (chromeWords + youtubeWords + listOf("アプリ")).sortedByDescending { it.length }
             .forEach { q = q.replace(it, " ", ignoreCase = true) }
-        // 末尾の命令表現だけを削る（文中の「の・を」は消さない）
+
         q = q.replace(
             Regex("(で|を|の)?\\s*(検索|さがし|探し|しらべ|調べ|ググ|再生|流し|ながし|見せ|みせ|見|観|開い|起動)" +
                     "(して|てください|てほしい|たい|て)?(ください|くれ|ちょうだい|お願い)?[。!！]*$"), " ")
@@ -2986,7 +2983,7 @@ object SelfCapabilities {
     private val items = listOf(
         Triple(Regex("コーディング(スペース|画面|モード|エージェント)|コード書く場所"),
             "open_coding_space", "ポポ内蔵のコード生成・実行環境（Beam）"),
-        // 今後ポポ自身の機能はここに足す（設定画面・日記・メモ・翻訳モード等）
+
     )
 
     fun match(text: String): String? {

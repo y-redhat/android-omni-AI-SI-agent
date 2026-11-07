@@ -24,9 +24,9 @@ enum class AgentState {
 }
 
 enum class ListeningMode {
-    WAKE_WORD,   // 「ねえポポ」で起動、15秒受付
-    MUTED,       // 完全無視
-    ALWAYS_ON    // 常時受付
+    WAKE_WORD,
+    MUTED,
+    ALWAYS_ON
 }
 
 enum class LlmProvider {

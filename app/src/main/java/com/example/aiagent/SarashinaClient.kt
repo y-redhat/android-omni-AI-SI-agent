@@ -11,14 +11,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
-/**
- * Sarashina API クライアント。
- *
- * 設計方針:
- * - すべてのメソッドは例外を投げず、Result<T> を返す
- * - system ロール非対応のモデル向けに、user メッセージ内にコンテキストを結合
- * - APIキー未設定・通信失敗・タイムアウト、すべて graceful に失敗する
- */
+
 object SarashinaClient {
 
     private const val BASE_URL = "https://api.sarashina.ai/v1"
@@ -47,9 +40,6 @@ object SarashinaClient {
         .retryOnConnectionFailure(true)
         .build()
 
-    // ============================================================
-    // 対話（Sarashina3-mini）
-    // ============================================================
 
     suspend fun chat(
         systemPrompt: String,
@@ -60,7 +50,7 @@ object SarashinaClient {
             val key = getApiKey()
             if (key.isBlank()) throw IllegalStateException("Sarashina APIキー未設定")
 
-            // ★ system ロールを使わず、user メッセージの先頭に結合する
+
             val combined = buildString {
                 if (systemPrompt.isNotBlank()) {
                     append(systemPrompt)
@@ -82,7 +72,7 @@ object SarashinaClient {
                 })
             }
 
-            // ★ model と messages のみ。余計なパラメータは一切送らない
+
             val body = JSONObject().apply {
                 put("model", MODEL_MINI)
                 put("messages", messages)
@@ -92,9 +82,6 @@ object SarashinaClient {
         }
     }
 
-    // ============================================================
-    // ツール呼び出し（Sarashina3-nano）
-    // ============================================================
 
     suspend fun chatForTools(
         systemPrompt: String,
@@ -139,7 +126,7 @@ object SarashinaClient {
 
         client.newCall(request).execute().use { response ->
             val bodyStr = response.body?.string() ?: ""
-    
+
             if (!response.isSuccessful) {
                 throw IllegalStateException("Sarashina HTTP ${response.code}: ${bodyStr.take(200)}")
             }
@@ -153,9 +140,6 @@ object SarashinaClient {
         }
     }
 
-    // ============================================================
-    // リランキング（Sarashina3-rerank）
-    // ============================================================
 
     suspend fun rerank(
         query: String,

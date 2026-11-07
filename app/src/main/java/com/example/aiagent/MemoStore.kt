@@ -14,7 +14,7 @@ object MemoStore {
 
     fun memoDir(ctx: Context): File = File(ctx.filesDir, "memos").apply { mkdirs() }
 
-    /** 保存。衝突時は連番付与 */
+
     fun save(ctx: Context, content: String): File? {
         val trimmed = content.trim().take(MAX_MEMO_LENGTH)
         if (trimmed.length < 2) return null

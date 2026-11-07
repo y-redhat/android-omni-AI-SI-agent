@@ -24,6 +24,5 @@ build/
 /ai.txt
 /groqChat_new.txt
 
-# 一時ビルド出力のAPKは除外するが、releases/ 内の分割された最終成果物は含める
 *.apk
 !releases/*

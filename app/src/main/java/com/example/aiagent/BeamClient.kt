@@ -11,17 +11,14 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
-/**
- * Beam 1.0 コーディングエージェント用クライアント。
- * OpenAI互換の Chat Completions API を叩く。
- */
+
 object BeamClient {
 
     private const val PREF = "beam_prefs"
     private const val KEY_ENDPOINT = "beam_endpoint"
     private const val KEY_MODEL = "beam_model"
 
-    // デフォルトは Baseten（1M context）
+
     private const val DEFAULT_ENDPOINT = "https://inference.baseten.co/v1/chat/completions"
     private const val DEFAULT_MODEL = "reflection/Beam-1.0"
 
@@ -64,17 +61,14 @@ object BeamClient {
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(120, TimeUnit.SECONDS)   // コーディングは長め
+        .readTimeout(120, TimeUnit.SECONDS)
         .callTimeout(180, TimeUnit.SECONDS)
         .build()
 
-    /**
-     * Beam に1ターン送信し、応答テキストを返す。
-     * システムプロンプトと会話履歴（messages配列）をまとめて渡す。
-     */
+
     suspend fun chat(
         systemPrompt: String,
-        messages: List<Pair<String, String>>,  // (role, content)
+        messages: List<Pair<String, String>>,
         maxTokens: Int = 4000,
         temperature: Double = 0.2
     ): Result<String> = withContext(Dispatchers.IO) {

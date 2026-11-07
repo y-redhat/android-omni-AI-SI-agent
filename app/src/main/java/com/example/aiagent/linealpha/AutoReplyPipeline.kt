@@ -93,7 +93,7 @@ class AutoReplyPipeline(
 
             val maskedPrompt = context.toMaskedPrompt(notification)
 
-            // Laya判定 + SafetyMasker
+
             val safetyCheck = LayaRouter.checkSafety(ctx, maskedPrompt)
             val maskResult = SafetyMasker.apply(safetyCheck, maskedPrompt)
             SafetyMasker.logMaskDecision(maskResult, "autoreply")
@@ -106,7 +106,7 @@ class AutoReplyPipeline(
                 "MASK" -> {
                     AppLogger.log("AutoReply: MASK発生 → 置換後で返信生成")
                 }
-                else -> { /* SAFE: そのまま */ }
+                else -> {  }
             }
 
             val safePrompt = maskResult.safeText
@@ -117,7 +117,7 @@ class AutoReplyPipeline(
 
             val reply = replyGenerator.generate(safePrompt)
 
-            // ★ 追加1: 生成結果をログに出す
+
             AppLogger.log("AutoReply: generate結果 len=${reply.length} hasLabel=${FaceMapper.isOwnMessage(reply)} hasKaomoji=${reply.trim().startsWith("(")}")
 
             if (reply.isBlank()) {
@@ -126,7 +126,7 @@ class AutoReplyPipeline(
                 return
             }
 
-            // ★ 追加2: 顔文字を毎回確実に付与（感情ごとの face は generate 済みのものを維持）
+
             val coreMessage = if (FaceMapper.isOwnMessage(reply)) {
                 reply.substringAfter(FaceMapper.AGENT_LABEL).trim()
             } else {
@@ -135,14 +135,14 @@ class AutoReplyPipeline(
             val formattedReply = if (coreMessage.isBlank()) {
                 reply
             } else if (FaceMapper.isOwnMessage(reply) && reply.trim().startsWith("(")) {
-                // 既に kaomoji + label 付き → そのまま（感情ごとの face を維持）
+
                 reply
             } else {
                 AppLogger.log("AutoReply: ラベル/顔文字未付与のためFaceMapperを適用")
                 FaceMapper.format("smile", coreMessage)
             }
 
-            // ★ 修正3: 2回目のprepareReplyForSendingを削除（1回だけで十分）
+
             val finalReply = when (val r = sensitiveGuard.prepareReplyForSending(formattedReply)) {
                 is ReplyTextDecision.Block -> {
                     drafts.saveBlocked(context.fingerprint, r.reasonCode)

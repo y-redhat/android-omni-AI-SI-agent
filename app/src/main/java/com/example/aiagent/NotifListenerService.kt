@@ -26,14 +26,14 @@ class NotifListenerService : NotificationListenerService() {
 
         if (!NotifSettings.isReadAllowed(applicationContext, pkg)) return
 
-        // 重複排除
+
         val hash = sbn.key.hashCode()
         synchronized(recentHashes) {
             if (!recentHashes.add(hash)) return
             if (recentHashes.size > 100) recentHashes.clear()
         }
 
-        // レート制限（3件/分）
+
         val now = System.currentTimeMillis()
         synchronized(minuteWindow) {
             while (minuteWindow.isNotEmpty() && now - minuteWindow.first() > 60_000) {

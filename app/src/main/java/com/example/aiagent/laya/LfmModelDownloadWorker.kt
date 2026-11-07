@@ -11,7 +11,7 @@ import java.io.File
 import java.io.FileOutputStream
 
 object LfmModelUrls {
-    // ★ 公式のLFM2.5-350M-GGUFリポジトリに変更
+
     private const val BASE = "https://huggingface.co/LiquidAI/LFM2.5-350M-GGUF/resolve/main"
     val FILES = listOf(
         "$BASE/LFM2.5-350M-Q4_K_M.gguf" to "lfm2.5-350m-q4km.gguf"
@@ -23,7 +23,7 @@ class LfmModelDownloadWorker(ctx: Context, params: WorkerParameters) : Coroutine
     private val client = OkHttpClient()
     override suspend fun doWork(): Result {
         val dir = File(applicationContext.filesDir, LfmModelUrls.DIR).apply { mkdirs() }
-        // 旧Q4モデルを自動削除
+
         listOf("lfm-1.2b-jp-q4km.gguf", "lfm-1.2b-jp-q3km.gguf", "lfm-1.2b-jp-q2k.gguf", "sarashina-0.5b-q4km.gguf").forEach { oldName ->
             val old = File(dir, oldName)
             if (old.exists()) {

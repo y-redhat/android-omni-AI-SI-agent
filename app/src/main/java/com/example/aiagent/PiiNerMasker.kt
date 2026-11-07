@@ -27,7 +27,7 @@ object PiiNerMasker {
 
     fun isReady(): Boolean = isMlKitReady
 
-    /** 初回の checkSafety 呼び出し時にバックグラウンドで初期化を開始する */
+
     fun initIfNeeded(context: Context) {
         if (isMlKitReady || initStarted) return
         synchronized(this) {

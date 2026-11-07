@@ -111,7 +111,7 @@ data class RuntimeSnapshot(
 data class AlphaRuntimePolicy(
     val automaticSendEnabled: Boolean = true,
     val requireUnlockedScreen: Boolean = true,
-    val requireLineInForeground: Boolean = false,  // ← 緩和（通知受信時にLINE自動起動を別途追加）
+    val requireLineInForeground: Boolean = false,
     val allowGroupAutoReply: Boolean = false
 )
 

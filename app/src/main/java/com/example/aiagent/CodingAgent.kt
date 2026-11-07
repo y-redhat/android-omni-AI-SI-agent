@@ -7,25 +7,17 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
 
-/**
- * Beam 1.0 をコーディングエージェントとして動かすループ。
- * - Beamは「次のアクション」をJSONで返す
- * - ツール実行結果を会話履歴に積み、再びBeamに渡す
- * - 完了JSON（{"tool":"done","summary":"..."}）または最大イテレーションで終了
- */
+
 object CodingAgent {
 
     private const val MAX_ITERATIONS = 15
     private const val WORKSPACE_DIR = "coding_workspace"
 
-    /** 作業ディレクトリ（アプリ内部） */
+
     fun workspaceDir(context: Context): File =
         File(context.filesDir, WORKSPACE_DIR).apply { mkdirs() }
 
-    /**
-     * コーディングタスクを実行する。
-     * @param onLog 進捗ログのコールバック（UIに流す用）
-     */
+
     suspend fun run(
         context: Context,
         userText: String,
@@ -242,7 +234,7 @@ object CodingAgent {
         }
     }
 
-    /** パストラバーサル防止 */
+
     private fun sanitizePath(path: String): String {
         val p = path.replace("\\", "/").trimStart('/')
         if (p.contains("..")) throw IllegalArgumentException("不正なパス: $path")

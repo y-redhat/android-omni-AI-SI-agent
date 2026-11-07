@@ -17,7 +17,7 @@ object AppRegistry {
 
     private const val MAX_PROMPT_APPS = 60
 
-    /** 非同期スキャン。完了で onDone が呼ばれる */
+
     fun scanAsync(context: Context, onDone: (() -> Unit)? = null) {
         val startedAt = System.currentTimeMillis()
         CoroutineScope(Dispatchers.IO).launch {
@@ -95,7 +95,7 @@ object AppRegistry {
             .edit().putString(key, packageName).apply()
     }
 
-    /** Exact label match only (no fuzzy). */
+
     fun findExact(ctx: Context? = null, query: String): String? {
         if (query.isBlank()) return null
         val key = normalize(query)
@@ -103,7 +103,7 @@ object AppRegistry {
         return apps.firstOrNull { normalize(it.label) == key }?.packageName
     }
 
-    /** Fuzzy fallback: exact -> startsWith -> contains -> pkg contains. */
+
     fun findFuzzy(ctx: Context? = null, query: String): String? {
         if (query.isBlank()) return null
         val key = normalize(query)

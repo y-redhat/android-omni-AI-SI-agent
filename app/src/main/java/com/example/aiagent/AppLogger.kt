@@ -59,7 +59,7 @@ object AppLogger {
         }
     }
 
-    /** 前回セッションのログを末尾N行分読み出す（次回起動時表示用） */
+
     fun loadRecent(ctx: Context, maxLines: Int = 500): List<String> = if (!BuildConfig.DEBUG) {
         emptyList()
     } else try {

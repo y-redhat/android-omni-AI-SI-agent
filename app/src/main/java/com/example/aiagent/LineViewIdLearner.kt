@@ -40,7 +40,7 @@ object LineViewIdLearner {
         }
     }
 
-    /** 蟄ｦ呈ｸ医∩ｧ縲√°､LINE舌繧ｸｧｳ悟､峨ｏ｣ｦ↑代ｌｰ true */
+
     fun isUpToDate(ctx: Context): Boolean {
         val pref = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
         val savedVer = pref.getString(KEY_VERSION, null) ?: return false
@@ -48,10 +48,7 @@ object LineViewIdLearner {
         return savedVer == getLineVersion(ctx) && savedId.isNotBlank()
     }
 
-    /**
-     * 医繧ｯ隕ｧ九ｉ縲瑚｡後い繧､ΒｮviewId縲阪ｒ蟄ｦ偵☆繧九
-     * 迴ｾ蝨ｨｮ逕ｻ髱｢後ヨｼ繧ｯ隕ｧｧｪｴ蜷医 null 繧定ｿ斐☆亥ｭｦ偵＠ｪｼ峨
-     */
+
     fun learnIfNeeded(ctx: Context, root: AccessibilityNodeInfo): String? {
         if (isUpToDate(ctx)) return getLearnedRowId(ctx)
 

@@ -102,7 +102,6 @@ class MascotView @JvmOverloads constructor(
     @Volatile var externalControlled: Boolean = false
 
 
-
     private var imgIdleBase: Bitmap? = null
     private var webpDrawable: Drawable? = null
     private val viewScope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
@@ -131,7 +130,6 @@ class MascotView @JvmOverloads constructor(
     private val handler = Handler(Looper.getMainLooper())
     private var breatheAnimator: ValueAnimator? = null
     private var zzzAnimator: ValueAnimator? = null
-
 
 
     init {
@@ -176,7 +174,7 @@ class MascotView @JvmOverloads constructor(
                 val w = (h * aspect).toInt()
                 setMeasuredDimension(w, h)
 
-                // ★ 子（imageView）の measure を必ず走らせる
+
                 measureChildren(
                     MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
                     MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY)
@@ -187,9 +185,6 @@ class MascotView @JvmOverloads constructor(
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 
-    // ============================================================
-    // 画像ロード（トリミング一切なし。そのまま表示）
-    // ============================================================
 
     private fun loadImagesForType() {
         if (imgIdleBase != null || isDetached) return
@@ -215,7 +210,7 @@ class MascotView @JvmOverloads constructor(
         }
     }
 
-    /** assets から1枚読む。見つからなければ null。必ずログに出す */
+
     private fun loadRaw(name: String, targetEdge: Int = 400): Bitmap? {
         return try {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -249,7 +244,7 @@ class MascotView @JvmOverloads constructor(
         }
     }
 
-    // ---- WebP / idle base helpers for state machine ----
+
     fun showBreathingIdle() {
         externalControlled = true
         stopWebpAnimation()
@@ -329,12 +324,12 @@ class MascotView @JvmOverloads constructor(
     }
 
     private fun scheduleNextBlink() {
-    // 瞬き機能は廃止
+
     return
 }
 
     private fun blink() {
-    // 瞬き機能は廃止
+
     return
 }
 

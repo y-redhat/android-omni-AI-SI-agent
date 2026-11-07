@@ -151,7 +151,7 @@ class SafeSendCoordinator(
 
         val currentText = currentService.currentEditorText().orEmpty()
         if (currentText.isBlank()) {
-            delay(1200) // 送信完了アニメーション待ち
+            delay(1200)
             return true
         }
 

@@ -201,7 +201,7 @@ class AgentAccessibilityService : AccessibilityService() {
         }
         AppLogger.log("[LINE-SEND] 候補数=${candidates.size} 全ノード=${nodes.size}")
 
-        // 1. contentDescription / viewId の候補を最優先
+
         candidates.firstOrNull()?.let { node ->
             val clicked = node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
             AppLogger.log("[LINE-SEND] 候補クリック: cd=${node.contentDescription} id=${node.viewIdResourceName} success=$clicked")
@@ -214,21 +214,20 @@ class AgentAccessibilityService : AccessibilityService() {
             }
         }
 
-        // 2. 新規取得した精密座標の1回タップ
+
         val dm = resources.displayMetrics
         val w = dm.widthPixels.toFloat()
         val h = dm.heightPixels.toFloat()
 
-        // 開発者機能で取得した座標 (Xv, Yv)
-        // ※ 座標の基準（中心 or 左上）が不明なため、複数の解釈を試す
+
         val calibratedPoints = listOf(
-            // パターンA: Xv, Yvが「画面の幅・高さに対する絶対比率(0.0〜1.0)」の場合
+
             Pair(w * 0.007f, h * -0.001f),
             Pair(w * 0.180f, h * -0.166f),
-            // パターンB: Xv, Yvが「中心(0.5, 0.5)からのオフセット比率」の場合
+
             Pair(w * (0.5f + 0.007f), h * (0.5f + -0.001f)),
             Pair(w * (0.5f + 0.180f), h * (0.5f + -0.166f)),
-            // パターンC: 単純に負の値を反転させる（Yvが下方向からの距離などの場合）
+
             Pair(w * 0.007f, h * 1.0f + (h * -0.001f)),
             Pair(w * 0.180f, h * 1.0f + (h * -0.166f))
         )
@@ -240,7 +239,7 @@ class AgentAccessibilityService : AccessibilityService() {
 
             AppLogger.log("[LINE-SEND] 精密座標タップ (試行${index + 1}): (${x.toInt()}, ${y.toInt()})")
             if (dispatchTapAt(x, y)) {
-                delay(600) // 送信アニメーション待ち
+                delay(600)
                 if (verifySendCompleted()) {
                     AppLogger.log("[LINE-SEND] 精密座標で送信成功 (${x.toInt()}, ${y.toInt()})")
                     return true
@@ -248,7 +247,7 @@ class AgentAccessibilityService : AccessibilityService() {
             }
         }
 
-        // 3. 座標フォールバック（総当たり）
+
         val editor = nodes.firstOrNull {
             try { it.isEditable && it.isVisibleToUser } catch (_: Throwable) { false }
         }
@@ -364,8 +363,8 @@ class AgentAccessibilityService : AccessibilityService() {
         collectAllNodes(root, nodes)
 
         synchronized(observedElements) {
-            // 蜑榊屓ｮ弱峨recycle帙★蜿ら繧貞繧九□
-            // ootInActiveWindow逕ｱ譚･ｮ繧ｭ｣す･ｨ蜷御ｸ繧､ｳ繧ｹ繧ｿｳ繧ｹｮ蜿ｯ閭ｽ諤ｧ後≠繧九◆繧ｼ
+
+
             observedElements.clear()
         }
         val result = mutableListOf<ScreenElement>()

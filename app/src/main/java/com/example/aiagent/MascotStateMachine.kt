@@ -10,15 +10,15 @@ class MascotStateMachine(
     private val overlayService: MascotOverlayService
 ) {
     private var currentState = MascotMachineState.IDLE
-    private var idleSubMode = 0 // 0: 呼吸, 1: 足どんどん
+    private var idleSubMode = 0
     private var stateJob: Job? = null
 
     companion object {
-        // ★ 短縮パラメータ
-        private const val IDLE_SWITCH_INTERVAL_MS = 15_000L   // 15秒ごとにアイドル切替
-        private const val ACTION_INTERVAL_MS       = 20_000L  // 20秒ごとにアクション抽選
-        private const val WALK_DURATION_MS         = 3_800L   // 歩行アニメ1周分
-        private const val SQUAT_DURATION_MS        = 20_000L  // しゃがみ持続20秒
+
+        private const val IDLE_SWITCH_INTERVAL_MS = 15_000L
+        private const val ACTION_INTERVAL_MS       = 20_000L
+        private const val WALK_DURATION_MS         = 3_800L
+        private const val SQUAT_DURATION_MS        = 20_000L
     }
 
     fun start() {
@@ -44,7 +44,7 @@ class MascotStateMachine(
                 elapsedIdleTime += 1_000L
                 elapsedActionTime += 1_000L
 
-                // --- アイドルサブモード切替 (呼吸 ⇄ webp) ---
+
                 if (elapsedIdleTime >= IDLE_SWITCH_INTERVAL_MS) {
                     elapsedIdleTime = 0L
                     if (Random.nextInt(100) < 60) {
@@ -53,10 +53,10 @@ class MascotStateMachine(
                     }
                 }
 
-                // --- アクション抽選 (歩く or しゃがむ を50/50) ---
+
                 if (elapsedActionTime >= ACTION_INTERVAL_MS) {
                     elapsedActionTime = 0L
-                    // ★ 歩行としゃがみをランダムに選ぶ（歩行先勝ちバグを解消）
+
                     if (Random.nextBoolean()) {
                         transitionToWalking()
                     } else {
@@ -92,7 +92,7 @@ class MascotStateMachine(
         stateJob?.cancel()
         stateJob = scope.launch {
             overlayService.showSquatSequence()
-            delay(SQUAT_DURATION_MS)          // ★ 3分 → 20秒に短縮
+            delay(SQUAT_DURATION_MS)
             if (isActive) {
                 currentState = MascotMachineState.IDLE
                 startIdleLoop()

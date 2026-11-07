@@ -92,7 +92,7 @@ class MascotOverlayService : Service() {
         AppLogger.log("===== MascotOverlayService.onCreate =====")
         isRunning = true
 
-        // ★ FGS 開始を防御
+
         try {
             createChannel()
             startForeground(NOTIFICATION_ID, buildNotification())
@@ -104,7 +104,7 @@ class MascotOverlayService : Service() {
             return
         }
 
-        // ★ 以降の View 構築も Throwable で防御
+
         try {
             windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
             val density = resources.displayMetrics.density
@@ -581,7 +581,7 @@ class MascotOverlayService : Service() {
                         windowManager.updateViewLayout(container, params)
                         positionBubble()
                     } catch (e: Throwable) {
-                        // ignore
+
                     }
                     return true
                 }
@@ -669,7 +669,7 @@ class MascotOverlayService : Service() {
         }
     }
 
-    // ---- Mascot state machine wrappers ----
+
     fun showBreathingIdle() = mascotView.showBreathingIdle()
     fun showIdleWebp() = mascotView.playWebpAnimation("idlenew.webp", loop = true, scale = 1.0f)
     fun showSquatWebp() = mascotView.playWebpAnimation("squat_pingpong.webp", loop = true)
@@ -838,7 +838,7 @@ class MascotOverlayService : Service() {
             stateMachine = null
             scope.cancel()
 
-            // ★ parent チェックを追加（addView失敗時に removeView で例外を吐かない）
+
             if (::container.isInitialized) {
                 try {
                     if (container.parent != null) {

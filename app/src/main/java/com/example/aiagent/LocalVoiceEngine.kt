@@ -37,7 +37,7 @@ class LocalVoiceEngine(
     private var isRunning = false
     private var recordingJob: Job? = null
 
-    /** TTS発話中は true になり、マイク入力を VAD に渡さない */
+
     @Volatile var isPausedForTts: Boolean = false
 
     val isReady: Boolean get() = recognizer != null && vad != null
@@ -65,7 +65,7 @@ class LocalVoiceEngine(
             initModels()
             AppLogger.log("LocalVoiceEngine: 初期化成功（Zipformer-ja int8）")
         } catch (e: Throwable) {
-            // ★ UnsatisfiedLinkError等の Error 系を確実に捕まえる
+
             AppLogger.log("LocalVoiceEngine初期化例外: ${e.stackTraceToString().take(500)}")
         }
     }
@@ -133,7 +133,7 @@ class LocalVoiceEngine(
         )
     }
 
-    /** TTS終了直後にVAD内部バッファを破棄（残留音声の誤検知防止） */
+
     @Synchronized
     fun resetVad() {
         try {
@@ -158,7 +158,7 @@ class LocalVoiceEngine(
 
         isRunning = true
         recordingJob = scope.launch(Dispatchers.IO) {
-            // ★ ループ全体を Throwable で保護
+
             try {
                 val minBuf = AudioRecord.getMinBufferSize(
                     SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT

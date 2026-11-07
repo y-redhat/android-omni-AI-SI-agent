@@ -32,7 +32,7 @@ android {
         }
     }
 
-    // ★ .onnx / .gguf / .ort を無圧縮でAPKに格納
+
     androidResources {
         noCompress += listOf("onnx", "ort", "gguf", "txt")
     }

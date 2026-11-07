@@ -48,7 +48,7 @@ extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void* /*reserved*/) {
 
 static llama_model* model_llm = nullptr;
 static llama_context* ctx_llm = nullptr;
-static std::mutex llm_mutex;   // 複数コルーチンからの同時呼び出し防止
+static std::mutex llm_mutex;
 
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_example_aiagent_NativeBridge_initLlm(JNIEnv* env, jobject obj, jstring model_path, jint n_ctx, jint n_threads) {
@@ -86,7 +86,6 @@ Java_com_example_aiagent_NativeBridge_initLlm(JNIEnv* env, jobject obj, jstring 
     return JNI_TRUE;
 }
 
-// JSONの閉じカッコ検出（文字列内の '}' を誤爆させないため depth 追跡）
 static bool jsonCompletedBy(const std::string& piece, int& depth, bool& inStr, bool& esc, bool& started) {
     for (char c : piece) {
         if (inStr) {
@@ -162,7 +161,6 @@ Java_com_example_aiagent_NativeBridge_generateResponse(JNIEnv* env, jobject obj,
         }
 
         llama_token new_token = max_idx;
-        // ① EOG (eos / <|im_end|> 等) で停止
         if (llama_vocab_is_eog(vocab, new_token)) break;
 
         char buf[256];
@@ -171,7 +169,6 @@ Java_com_example_aiagent_NativeBridge_generateResponse(JNIEnv* env, jobject obj,
         std::string piece(buf, n);
         generated_text += piece;
 
-        // ② JSONの閉じカッコ完了で即時停止（無限ループ・待機時間ゼロ化）
         if (jsonCompletedBy(piece, json_depth, in_str, esc, started)) break;
 
         batch = llama_batch_get_one(&new_token, 1);
@@ -187,10 +184,9 @@ Java_com_example_aiagent_NativeBridge_releaseResources(JNIEnv* env, jobject obj)
     std::lock_guard<std::mutex> lock(llm_mutex);
     if (ctx_llm)    { llama_free(ctx_llm); ctx_llm = nullptr; }
     if (model_llm)  { llama_model_free(model_llm); model_llm = nullptr; }
-    // llama_backend_free() は呼ばない（Laya側と共有のため）
 }
 
-// ===== Jev LlamaBridge JNI =====
+
 struct JevLlamaHandle {
     llama_model* model;
     llama_context* ctx;
@@ -211,12 +207,12 @@ Java_com_example_aiagent_laya_LlamaBridge_nativeLoad(JNIEnv* env, jobject /*obj*
     env->ReleaseStringUTFChars(path, p);
     if (!model) return 0;
 llama_context_params cparams = llama_context_default_params();
-int ctx_size = nCtx > 0 ? nCtx : 1024;   // 512 → 1024
+int ctx_size = nCtx > 0 ? nCtx : 1024;
 cparams.n_ctx = ctx_size;
-cparams.n_batch = 128;                    // 64 → 128
-cparams.n_ubatch = 128;                   // 64 → 128
-cparams.n_threads = 4;           // 2 -> 4
-cparams.n_threads_batch = 4;     // 2 -> 4
+cparams.n_batch = 128;
+cparams.n_ubatch = 128;
+cparams.n_threads = 4;
+cparams.n_threads_batch = 4;
     llama_context* ctx = llama_init_from_model(model, cparams);
     if (!ctx) { llama_model_free(model); return 0; }
     JevLlamaHandle* h = new JevLlamaHandle{model, ctx};
@@ -336,17 +332,15 @@ Java_com_example_aiagent_laya_LlamaBridge_nativeGenerate(
         logfToKotlin(env, loggerObj, "truncated to n=%d", n);
     }
 
-    // ★ 安全なメモリクリア
     logfToKotlin(env, loggerObj, "memory_clear 前");
     auto* mem = llama_get_memory(h->ctx);
     if (mem != nullptr) {
-        llama_memory_clear(mem, false);  // true → false に変更（メタデータのみ）
+        llama_memory_clear(mem, false);
         logfToKotlin(env, loggerObj, "memory_clear 完了");
     } else {
         logfToKotlin(env, loggerObj, "memory_clear スキップ（mem=null）");
     }
 
-    // ★ 分割デコード（128トークンずつ）
     const int BATCH_SIZE = 64;
     for (int i = 0; i < n; i += BATCH_SIZE) {
         int chunk = std::min(BATCH_SIZE, n - i);

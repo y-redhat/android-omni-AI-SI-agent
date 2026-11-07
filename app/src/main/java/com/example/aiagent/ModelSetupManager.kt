@@ -37,7 +37,7 @@ object ModelSetupManager {
     ): Boolean = withContext(Dispatchers.IO) {
         val target = sttDir(ctx)
 
-        // 早期チェック: 全ファイルが既に存在すれば速やかに成功を返す
+
         if (isSttReadyFast(ctx)) {
             AppLogger.log("STT: 全ファイル既存 (高速チェック) → スキップ")
             return@withContext true

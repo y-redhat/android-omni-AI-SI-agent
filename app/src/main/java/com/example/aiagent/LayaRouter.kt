@@ -7,10 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
 
-/**
- * Laya Multilingual を主要判断モデルとするルーター。
- * Laya未ロード時は既存の LocalCommandParser にフォールバックする。
- */
+
 object LayaRouter {
 
     data class Decision(
@@ -31,10 +28,10 @@ object LayaRouter {
     private val isReady: Boolean get() = LfmDecisionEngine.isReady()
     @Volatile private var calibrationTemperature: Float = 1.0f
 
-    /** Layaモデルのロード状態 */
+
     fun isLoaded(): Boolean = isReady
 
-    /** 初期化 */
+
     suspend fun initialize(context: Context): Boolean = withContext(Dispatchers.IO) {
         LfmDecisionEngine.initialize(context)
     }
@@ -66,10 +63,6 @@ object LayaRouter {
     }
 
 
-
-    /**
-     * 指示を判断する。Laya未ロード時はローカルパーサーで判定。
-     */
     suspend fun decide(
         context: Context,
         userText: String,
@@ -82,7 +75,7 @@ object LayaRouter {
         return@withContext openjev
     }
 
-    /** 複数ステップ指示の簡易判定 */
+
     private fun isMultiStep(text: String): Boolean {
         val t = text.replace(Regex("[\\s　]+"), "")
         if (t.contains("自己紹介") || t.contains("挨拶")) return false
@@ -94,14 +87,14 @@ object LayaRouter {
         return false
     }
 
-    /** ローカルがミスした場合のみ OpenJEV で判断するフォールバック */
+
     suspend fun decideWithFallback(
         context: Context,
         userText: String,
         screenState: String,
-        skipLocal: Boolean = false   // ★ 追加
+        skipLocal: Boolean = false
     ): Decision {
-        // ★ ローカル失敗時はローカル判定をスキップしてAIへ
+
         if (!skipLocal) {
             val local = localDecide(userText)
             if (local != null) return local
@@ -109,7 +102,7 @@ object LayaRouter {
         return openJevDecide(context, userText, screenState)
     }
 
-    /** 送信前マスク判定。正規表現 + NER の2層を直列適用。 */
+
     suspend fun checkSafety(context: Context, prompt: String): SafetyResult =
         withContext(Dispatchers.Default) {
             try {
@@ -206,7 +199,6 @@ object LayaRouter {
     }
 
 
-
     private suspend fun isLineContextIntent(
         lineAfterText: String,
         userText: String
@@ -278,10 +270,7 @@ object LayaRouter {
         val args: Map<String, String>
     )
 
-    /**
-     * Groq 120b（または指定モデル）に実行計画を立てさせる。
-     * 成功時はステップのリスト、失敗時は null。
-     */
+
     suspend fun planWithModel(
         userText: String,
         screenState: String,
@@ -334,7 +323,7 @@ $toolsBlock
         return parsePlan(raw)
     }
 
-    /** プランナー応答からJSON配列を抽出してPlanStepに変換 */
+
     private fun parsePlan(raw: String): List<PlanStep>? {
         val cleaned = raw.replace("```json", "", true).replace("```", "", true).trim()
         val start = cleaned.indexOf('[')
@@ -387,7 +376,7 @@ $toolsBlock
             null
         }
     }
-    // ★ 日本語プロンプト化 (Task A)
+
     private val ACTION_CHOICES: List<Pair<String, String>> = listOf(
         "雑談" to "ユーザーとの会話や質問への回答。操作不要な質問、世間話、感情表現",
         "単一操作" to "1つのツール呼び出しで完結する操作。例: アプリ起動、画面読み取り、送信",
@@ -468,7 +457,6 @@ $toolsBlock
     }
 
     private fun selectTool(state: String): String? = null
-
 
 
     private suspend fun openJevDecide(
