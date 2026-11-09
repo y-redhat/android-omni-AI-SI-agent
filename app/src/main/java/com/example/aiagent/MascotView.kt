@@ -1,5 +1,6 @@
 package com.example.aiagent
 
+import android.app.ActivityManager
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Bitmap
@@ -12,6 +13,7 @@ import android.graphics.ImageDecoder
 import android.graphics.Typeface
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.Gravity
@@ -26,8 +28,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.math.min
 
@@ -43,6 +48,9 @@ class MascotView @JvmOverloads constructor(
         private const val DROWSY_MS = 10 * 60 * 1000L
         private const val BLINK_FRAME_MS = 40L
         private const val CHECK_INTERVAL_MS = 1000L
+        private const val ANIMATION_TARGET_EDGE = 320
+        private const val MIN_ANIMATION_DECODE_GAP_MS = 1000L
+        private const val MIN_AVAILABLE_MEMORY_BYTES = 192L * 1024L * 1024L
     }
 
     var mascotType: MascotType = MascotType.POPPO
@@ -77,9 +85,16 @@ class MascotView @JvmOverloads constructor(
         if (isTalking == on) return
         isTalking = on
         if (on) {
-            playWebpAnimation("talk_fixed.webp", loop = true, scale = 1f)
+            stopWebpAnimation()
+            breatheAnimator?.cancel()
+            externalControlled = true
+            if (AgentSettings.firstSpeechCompleted) {
+                playWebpAnimation("talk_fixed.webp", loop = true, scale = 1f)
+            } else {
+                imageView.setImageBitmap(imgIdleBase)
+            }
         } else {
-            showSquatSequence()
+            stopWebpAnimation()
         }
     }
 
@@ -107,9 +122,14 @@ class MascotView @JvmOverloads constructor(
 
     private var imgIdleBase: Bitmap? = null
     private var webpDrawable: Drawable? = null
+    private val animationDecodeMutex = Mutex()
+    @Volatile private var webpAnimationName: String? = null
+    @Volatile private var animationDecodingDisabled = false
+    @Volatile private var lastAnimationDecodeAt = 0L
     private val viewScope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
     private var imageLoadJob: Job? = null
     private var webpLoadJob: Job? = null
+    private var idleAnimationJob: Job? = null
     private var imageLoadGeneration = 0
     private var webpLoadGeneration = 0
 
@@ -249,8 +269,15 @@ class MascotView @JvmOverloads constructor(
 
 
     fun playWebpAnimation(name: String, loop: Boolean = true, scale: Float = 1f, onAnimationEnd: (() -> Unit)? = null) {
+        if (isTalking && name != "talk_fixed.webp") return
+        if (webpAnimationName == name && (webpLoadJob?.isActive == true || webpDrawable != null)) return
+        if (animationDecodingDisabled || !hasMemoryForAnimation()) {
+            stopWebpAnimation()
+            return
+        }
         externalControlled = true
         stopWebpAnimation()
+        webpAnimationName = name
         breatheAnimator?.cancel()
         imageView.scaleX = scale
         imageView.scaleY = scale
@@ -258,18 +285,25 @@ class MascotView @JvmOverloads constructor(
             val generation = ++webpLoadGeneration
             webpLoadJob = viewScope.launch {
                 try {
-                    val drawable = withContext(Dispatchers.IO) {
-                        val source = ImageDecoder.createSource(context.assets, name)
-                        ImageDecoder.decodeDrawable(source) { decoder, info, _ ->
-                            val sourceWidth = info.size.width
-                            val sourceHeight = info.size.height
-                            val scaleFactor = min(1f, 512f / maxOf(sourceWidth, sourceHeight))
-                            if (scaleFactor < 1f) {
-                                decoder.setTargetSize(
-                                    (sourceWidth * scaleFactor).toInt().coerceAtLeast(1),
-                                    (sourceHeight * scaleFactor).toInt().coerceAtLeast(1)
-                                )
+                    val drawable = animationDecodeMutex.withLock {
+                        waitForDecodeSlot()
+                        try {
+                            withContext(Dispatchers.IO) {
+                                val source = ImageDecoder.createSource(context.assets, name)
+                                ImageDecoder.decodeDrawable(source) { decoder, info, _ ->
+                                    val sourceWidth = info.size.width
+                                    val sourceHeight = info.size.height
+                                    val scaleFactor = min(1f, ANIMATION_TARGET_EDGE / maxOf(sourceWidth, sourceHeight).toFloat())
+                                    if (scaleFactor < 1f) {
+                                        decoder.setTargetSize(
+                                            (sourceWidth * scaleFactor).toInt().coerceAtLeast(1),
+                                            (sourceHeight * scaleFactor).toInt().coerceAtLeast(1)
+                                        )
+                                    }
+                                }
                             }
+                        } finally {
+                            lastAnimationDecodeAt = SystemClock.elapsedRealtime()
                         }
                     }
                     if (!isActive || generation != webpLoadGeneration || isDetached) return@launch
@@ -291,6 +325,12 @@ class MascotView @JvmOverloads constructor(
                     webpDrawable = drawable
                 } catch (e: CancellationException) {
                     throw e
+                } catch (e: OutOfMemoryError) {
+                    animationDecodingDisabled = true
+                    webpDrawable = null
+                    webpAnimationName = null
+                    imageView.setImageBitmap(imgIdleBase)
+                    AppLogger.log("MascotView: animation decode disabled after memory pressure")
                 } catch (e: Throwable) {
                     AppLogger.log("MascotView: playWebpAnimation failed $name (${e.message})")
                     if (generation == webpLoadGeneration) onAnimationEnd?.invoke()
@@ -299,7 +339,21 @@ class MascotView @JvmOverloads constructor(
         } else {
             val generation = ++webpLoadGeneration
             webpLoadJob = viewScope.launch {
-                val bitmap = withContext(Dispatchers.IO) { loadRaw(name) }
+                val bitmap = try {
+                    animationDecodeMutex.withLock {
+                        waitForDecodeSlot()
+                        try {
+                            withContext(Dispatchers.IO) { loadRaw(name, ANIMATION_TARGET_EDGE) }
+                        } finally {
+                            lastAnimationDecodeAt = SystemClock.elapsedRealtime()
+                        }
+                    }
+                } catch (e: OutOfMemoryError) {
+                    animationDecodingDisabled = true
+                    webpAnimationName = null
+                    imageView.setImageBitmap(imgIdleBase)
+                    return@launch
+                }
                 if (!isActive || generation != webpLoadGeneration || isDetached) return@launch
                 if (bitmap != null) imageView.setImageBitmap(bitmap)
                 onAnimationEnd?.invoke()
@@ -310,6 +364,20 @@ class MascotView @JvmOverloads constructor(
         AppLogger.log("MascotView: externalControlled=$externalControlled playWebpAnimation $name")
     }
 
+    private suspend fun waitForDecodeSlot() {
+        val elapsed = SystemClock.elapsedRealtime() - lastAnimationDecodeAt
+        if (elapsed < MIN_ANIMATION_DECODE_GAP_MS) delay(MIN_ANIMATION_DECODE_GAP_MS - elapsed)
+    }
+
+    private fun hasMemoryForAnimation(): Boolean = try {
+        val manager = context.getSystemService(ActivityManager::class.java) ?: return false
+        val info = ActivityManager.MemoryInfo()
+        manager.getMemoryInfo(info)
+        !info.lowMemory && info.availMem >= MIN_AVAILABLE_MEMORY_BYTES
+    } catch (_: Throwable) {
+        false
+    }
+
     fun stopWebpAnimation() {
         webpLoadGeneration++
         webpLoadJob?.cancel()
@@ -318,6 +386,7 @@ class MascotView @JvmOverloads constructor(
             (webpDrawable as? AnimatedImageDrawable)?.stop()
         }
         webpDrawable = null
+        webpAnimationName = null
         imageView.setImageBitmap(imgIdleBase)
     }
 

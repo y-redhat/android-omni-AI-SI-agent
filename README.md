@@ -8,7 +8,7 @@ POPO-01oは、Android上で音声会話、画面操作、ローカル推論、�
 
 ## ダウンロード
 
-推奨APK: [POPO-01o.apk](POPO-01o.apk)。この名前のAPKをダウンロードしてください。
+推奨APK: [POPO-01o.apk](https://github.com/y-redhat/android-omni-AI-SI-agent/releases/download/v1.0.0-beta/POPO-01o.apk)。このリンクからダウンロードしてください。
 
 ## 特徴
 

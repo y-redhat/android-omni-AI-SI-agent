@@ -75,6 +75,7 @@ class MascotOverlayService : Service() {
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
     private var stateMachine: MascotStateMachine? = null
+    private var stateMachineStartupJob: Job? = null
 
     private var initialX = 0
     private var initialY = 0
@@ -233,17 +234,6 @@ class MascotOverlayService : Service() {
 
             createChatBarOverlay(density)
             observeSettings()
-
-            mascotView.showSquatSequence()
-            scope.launch {
-                delay(3000L)
-                if (!isActive || !isRunning) return@launch
-                AppLogger.log("StateMachine: 起動遅延完了 → 開始")
-                MascotStateMachine(scope, this@MascotOverlayService).also { machine ->
-                    stateMachine = machine
-                    machine.start()
-                }
-            }
 
             AppLogger.log("MascotOverlayService: overlay started")
         } catch (e: Throwable) {
@@ -530,6 +520,11 @@ class MascotOverlayService : Service() {
                 AgentSettings.agentState.collectLatest { state ->
                     mascotView.agentState = state
                     mascotView.setTalking(state == AgentState.TALKING)
+                    if (state == AgentState.THINKING || state == AgentState.TALKING) {
+                        stopStateMachine()
+                    } else {
+                        scheduleStateMachineStart()
+                    }
                 }
             } catch (e: Throwable) {
                 AppLogger.log("agentState collect例外: ${e.message}")
@@ -669,6 +664,40 @@ class MascotOverlayService : Service() {
         }
     }
 
+
+    private fun scheduleStateMachineStart() {
+        if (stateMachine != null || stateMachineStartupJob?.isActive == true) return
+        stateMachineStartupJob = scope.launch {
+            while (isActive && isRunning) {
+                val current = AgentSettings.agentState.value
+                val ready = AgentSettings.voiceEngineStartupComplete &&
+                    AgentSettings.firstSpeechCompleted &&
+                    current != AgentState.THINKING && current != AgentState.TALKING
+                if (ready) {
+                    delay(2000L)
+                    val settled = AgentSettings.agentState.value
+                    if (isActive && isRunning &&
+                        AgentSettings.voiceEngineStartupComplete &&
+                        AgentSettings.firstSpeechCompleted &&
+                        settled != AgentState.THINKING && settled != AgentState.TALKING &&
+                        stateMachine == null
+                    ) {
+                        AppLogger.log("Mascot: 音声/TTS初期化後に待機アニメーション開始")
+                        stateMachine = MascotStateMachine(scope, this@MascotOverlayService).also { it.start() }
+                        return@launch
+                    }
+                }
+                delay(500L)
+            }
+        }
+    }
+
+    private fun stopStateMachine() {
+        stateMachineStartupJob?.cancel()
+        stateMachineStartupJob = null
+        stateMachine?.stop()
+        stateMachine = null
+    }
 
     fun showSquatSequence() = mascotView.showSquatSequence()
 

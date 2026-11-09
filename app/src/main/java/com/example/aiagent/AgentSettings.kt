@@ -36,6 +36,8 @@ enum class LlmProvider {
 
 object AgentSettings {
     private const val AGENT_LOOP_V2_KEY = "agent_loop_v2_enabled"
+    @Volatile var voiceEngineStartupComplete = false
+    @Volatile var firstSpeechCompleted = false
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var bubbleHideJob: Job? = null
 

@@ -112,6 +112,8 @@ class AgentService : Service(), TextToSpeech.OnInitListener {
 
     override fun onCreate() {
         super.onCreate()
+        AgentSettings.voiceEngineStartupComplete = false
+        AgentSettings.firstSpeechCompleted = false
         val createStart = System.currentTimeMillis()
         var perfMark = createStart
         fun perfMark(label: String) {
@@ -317,6 +319,7 @@ class AgentService : Service(), TextToSpeech.OnInitListener {
                     override fun onDone(id: String?) {
                         ttsTimeoutJob?.cancel()
                         ttsSpeaking = false
+                        AgentSettings.firstSpeechCompleted = true
                         AgentSettings.setState(AgentState.LISTENING)
                         mainHandler.postDelayed({
                             voiceEngine?.resetVad()
@@ -328,6 +331,7 @@ class AgentService : Service(), TextToSpeech.OnInitListener {
                     override fun onError(id: String?) {
                         ttsTimeoutJob?.cancel()
                         ttsSpeaking = false
+                        AgentSettings.firstSpeechCompleted = true
                         AgentSettings.setState(AgentState.LISTENING)
                         mainHandler.postDelayed({
                             voiceEngine?.resetVad()
@@ -603,10 +607,13 @@ class AgentService : Service(), TextToSpeech.OnInitListener {
                         AppLogger.log("AgentService: オフラインSTT開始")
                     } catch (e: Throwable) {
                         AppLogger.log("LocalVoiceEngine起動失敗: ${e.stackTraceToString().take(500)}")
+                    } finally {
+                        AgentSettings.voiceEngineStartupComplete = true
                     }
                 }
             }
         } catch (e: Throwable) {
+            AgentSettings.voiceEngineStartupComplete = true
             AppLogger.log("LocalVoiceEngine作成失敗: ${e.message}")
         }
     }
