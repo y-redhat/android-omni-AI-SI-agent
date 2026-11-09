@@ -188,9 +188,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
             if (!sttOk) {
-                statusMessage = "STTモデル展開失敗"
-                isLoading = false
-                return@launch
+                // Keep text/chat and the rest of the setup usable when the bundled STT
+                // model is missing or is a Git LFS pointer. Voice input stays disabled.
+                AppLogger.log("STTモデル検証失敗: 音声入力を無効化してセットアップを続行します")
+                statusMessage = "音声認識モデルを利用できません。テキスト入力で続行します。"
             }
 
             if (!MistralClient.hasApiKey()) {
