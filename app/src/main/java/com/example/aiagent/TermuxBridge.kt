@@ -40,14 +40,30 @@ object TermuxBridge {
         "pm uninstall", "su ", "sudo "
     )
 
-    private fun isDangerous(cmd: String): Boolean {
+    private fun matchingRiskPatterns(cmd: String): List<String> {
         val lower = cmd.lowercase()
-        return DANGEROUS.any { lower.contains(it.lowercase()) }
+        return DANGEROUS.filter { lower.contains(it.lowercase()) }
     }
 
-    fun runCommand(ctx: Context, command: String): Boolean {
-        if (isDangerous(command)) {
-            AppLogger.log("Termux: 危険コマンドブロック $command")
+    suspend fun runCommand(
+        ctx: Context,
+        command: String,
+        confirm: suspend (String) -> Boolean
+    ): Boolean {
+        if (command.isBlank()) return false
+        val matchedPatterns = matchingRiskPatterns(command)
+        val confirmation = buildString {
+            append("Termuxに次のコマンドを渡します。実行を許可しますか？\n")
+            if (matchedPatterns.isNotEmpty()) {
+                append("高リスクパターンに一致: ")
+                append(matchedPatterns.joinToString(", "))
+                append('\n')
+            }
+            append("コマンド:\n")
+            append(command)
+        }
+        if (!confirm(confirmation)) {
+            AppLogger.log("Termuxコマンドはユーザー確認によりキャンセルされました")
             return false
         }
         return try {
@@ -63,7 +79,7 @@ object TermuxBridge {
                 putExtra("com.termux.RUN_COMMAND_SESSION_ACTION", "0")
             }
             ctx.startService(intent)
-            AppLogger.log("Termux: $command")
+            AppLogger.log("Termuxコマンドをユーザー確認後に実行しました")
             true
         } catch (e: Exception) {
             AppLogger.log("Termux失敗: ${e.message}")

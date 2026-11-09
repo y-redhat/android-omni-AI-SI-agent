@@ -79,10 +79,13 @@ class MascotView @JvmOverloads constructor(
         if (on) {
             playWebpAnimation("talk_fixed.webp", loop = true, scale = 1f)
         } else {
-            stopWebpAnimation()
-            externalControlled = false
-            refreshFrame()
-            updateBreatheAnimation()
+            showSquatSequence()
+        }
+    }
+
+    fun showSquatSequence() {
+        playWebpAnimation("squat_fixed.webp", loop = false) {
+            playWebpAnimation("squat_pingpong.webp", loop = true)
         }
     }
 
@@ -245,17 +248,6 @@ class MascotView @JvmOverloads constructor(
     }
 
 
-    fun showBreathingIdle() {
-        externalControlled = true
-        stopWebpAnimation()
-        imageView.scaleX = 1.0f
-        imgIdleBase?.let {
-            imageView.setImageBitmap(it)
-            updateBreatheAnimation(1.0f)
-        }
-        AppLogger.log("MascotView: externalControlled=$externalControlled showBreathingIdle")
-    }
-
     fun playWebpAnimation(name: String, loop: Boolean = true, scale: Float = 1f, onAnimationEnd: (() -> Unit)? = null) {
         externalControlled = true
         stopWebpAnimation()
@@ -305,8 +297,13 @@ class MascotView @JvmOverloads constructor(
                 }
             }
         } else {
-            AppLogger.log("MascotView: animated webp not supported on this API")
-            onAnimationEnd?.invoke()
+            val generation = ++webpLoadGeneration
+            webpLoadJob = viewScope.launch {
+                val bitmap = withContext(Dispatchers.IO) { loadRaw(name) }
+                if (!isActive || generation != webpLoadGeneration || isDetached) return@launch
+                if (bitmap != null) imageView.setImageBitmap(bitmap)
+                onAnimationEnd?.invoke()
+            }
         }
         imageView.scaleX = scale
         imageView.scaleY = scale
@@ -321,6 +318,7 @@ class MascotView @JvmOverloads constructor(
             (webpDrawable as? AnimatedImageDrawable)?.stop()
         }
         webpDrawable = null
+        imageView.setImageBitmap(imgIdleBase)
     }
 
     private fun scheduleNextBlink() {

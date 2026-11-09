@@ -53,7 +53,7 @@ object LegacyToolBridge {
                 Triple("target", "コピー/移動先", false)
             )),
             Spec("open_editor", "ファイルをエディターで開く", Risk.ACT, listOf(Triple("path", "ファイルパス", true))),
-            Spec("termux", "Termuxコマンドを実行する", Risk.DESTRUCTIVE, listOf(Triple("command", "実行コマンド", true)))
+            Spec("termux", "確認後にTermuxコマンドを実行する", Risk.ACT, listOf(Triple("command", "実行コマンド", true)))
         )
         specs.forEach { spec ->
             ToolRegistry.register(LegacyTool(

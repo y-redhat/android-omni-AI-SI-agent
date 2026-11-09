@@ -234,7 +234,7 @@ class MascotOverlayService : Service() {
             createChatBarOverlay(density)
             observeSettings()
 
-            mascotView.showBreathingIdle()
+            mascotView.showSquatSequence()
             scope.launch {
                 delay(3000L)
                 if (!isActive || !isRunning) return@launch
@@ -670,14 +670,7 @@ class MascotOverlayService : Service() {
     }
 
 
-    fun showBreathingIdle() = mascotView.showBreathingIdle()
-    fun showIdleWebp() = mascotView.playWebpAnimation("idlenew.webp", loop = true, scale = 1.0f)
-    fun showSquatWebp() = mascotView.playWebpAnimation("squat_pingpong.webp", loop = true)
-    fun showSquatSequence() {
-        mascotView.playWebpAnimation("squat_fixed.webp", loop = false) {
-            mascotView.playWebpAnimation("squat_pingpong.webp", loop = true)
-        }
-    }
+    fun showSquatSequence() = mascotView.showSquatSequence()
 
     fun triggerWalkAction() {
         mascotView.playWebpAnimation("walk_fixed.webp", loop = true)

@@ -26,10 +26,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -93,6 +97,7 @@ fun CodingSpaceScreen(taskFlow: StateFlow<String>, onClose: () -> Unit) {
     var fileContent by remember { mutableStateOf("") }
     var showFileViewer by remember { mutableStateOf(false) }
     var showCloseConfirm by remember { mutableStateOf(false) }
+    var pendingTermuxConfirmation by remember { mutableStateOf<Pair<String, CompletableDeferred<Boolean>>?>(null) }
 
     fun addLog(msg: String) {
         val ts = SimpleDateFormat("HH:mm:ss", Locale.JAPANESE).format(Date())
@@ -120,10 +125,29 @@ fun CodingSpaceScreen(taskFlow: StateFlow<String>, onClose: () -> Unit) {
             isRunning = true
             addLog("=== タスク開始: 「${task.take(80)}」 ===")
             try {
-                val result = CodingAgent.run(context, task) { log ->
-                    addLog(log)
-                    if (log.contains("write_file") || log.contains("完了")) refreshFiles()
-                }
+                val result = CodingAgent.run(
+                    context = context,
+                    userText = task,
+                    onLog = { log ->
+                        addLog(log)
+                        if (log.contains("write_file") || log.contains("完了")) refreshFiles()
+                    },
+                    confirmTermuxCommand = { request ->
+                        val decision = CompletableDeferred<Boolean>()
+                        withContext(Dispatchers.Main.immediate) {
+                            pendingTermuxConfirmation = request to decision
+                        }
+                        try {
+                            withTimeoutOrNull(120_000L) { decision.await() } ?: false
+                        } finally {
+                            withContext(Dispatchers.Main.immediate) {
+                                if (pendingTermuxConfirmation?.second === decision) {
+                                    pendingTermuxConfirmation = null
+                                }
+                            }
+                        }
+                    }
+                )
                 addLog("=== 完了 ===")
                 addLog(result)
                 refreshFiles()
@@ -363,6 +387,34 @@ fun CodingSpaceScreen(taskFlow: StateFlow<String>, onClose: () -> Unit) {
                 }
             }
         }
+    }
+
+    pendingTermuxConfirmation?.let { (request, decision) ->
+        AlertDialog(
+            onDismissRequest = {
+                decision.complete(false)
+                pendingTermuxConfirmation = null
+            },
+            title = { Text("Termuxコマンドの実行確認") },
+            text = {
+                Text(
+                    request,
+                    modifier = Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    decision.complete(true)
+                    pendingTermuxConfirmation = null
+                }) { Text("実行") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    decision.complete(false)
+                    pendingTermuxConfirmation = null
+                }) { Text("キャンセル") }
+            }
+        )
     }
 
     if (showCloseConfirm) {
