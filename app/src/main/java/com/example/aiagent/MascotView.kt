@@ -48,9 +48,11 @@ class MascotView @JvmOverloads constructor(
         private const val DROWSY_MS = 10 * 60 * 1000L
         private const val BLINK_FRAME_MS = 40L
         private const val CHECK_INTERVAL_MS = 1000L
-        private const val ANIMATION_TARGET_EDGE = 320
-        private const val MIN_ANIMATION_DECODE_GAP_MS = 1000L
-        private const val MIN_AVAILABLE_MEMORY_BYTES = 192L * 1024L * 1024L
+        // Animated WebP assets are large; keep decoded frames small and leave
+        // enough headroom for the rest of the agent and Android's graphics buffers.
+        private const val ANIMATION_TARGET_EDGE = 192
+        private const val MIN_ANIMATION_DECODE_GAP_MS = 1500L
+        private const val MIN_AVAILABLE_MEMORY_BYTES = 384L * 1024L * 1024L
     }
 
     var mascotType: MascotType = MascotType.POPPO
