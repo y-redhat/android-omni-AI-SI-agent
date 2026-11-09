@@ -573,6 +573,13 @@ class AgentService : Service(), TextToSpeech.OnInitListener {
     }
 
     private fun startVoiceEngine() {
+        // Never pass a missing, truncated, or Git-LFS pointer file into Sherpa's
+        // native loader. A native model-load failure can terminate the process.
+        if (!ModelSetupManager.isSttReady(applicationContext)) {
+            AgentSettings.voiceEngineStartupComplete = true
+            AppLogger.log("LocalVoiceEngine: STTモデルが不正または不足しているため起動をスキップ（テキスト入力は利用可能）")
+            return
+        }
         try {
             voiceEngine = LocalVoiceEngine(applicationContext) { text ->
                 try {
