@@ -671,7 +671,7 @@ class MascotOverlayService : Service() {
 
     // ---- Mascot state machine wrappers ----
     fun showBreathingIdle() = mascotView.showBreathingIdle()
-    fun showIdleWebp() = mascotView.playWebpAnimation("idlenew.webp", loop = true, scale = 1.0f)
+    fun showIdleWebp() = showSquatSequence()
     fun showSquatWebp() = mascotView.playWebpAnimation("squat_pingpong.webp", loop = true)
     fun showSquatSequence() {
         mascotView.playWebpAnimation("squat_fixed.webp", loop = false) {

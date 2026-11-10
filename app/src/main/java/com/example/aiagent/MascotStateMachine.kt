@@ -72,7 +72,7 @@ class MascotStateMachine(
         if (idleSubMode == 0) {
             overlayService.showBreathingIdle()
         } else {
-            overlayService.showIdleWebp()
+            overlayService.showSquatSequence()
         }
     }
 
